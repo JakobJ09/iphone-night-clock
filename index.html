@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#090B10">
+
+<title>Night Clock</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    height: 100vh;
+    background: #090B10;
+    color: #FFFFFF;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.clock {
+    width: 100%;
+    padding: 30px;
+    text-align: center;
+}
+
+.date {
+    color: #888D98;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.time {
+    font-size: 76px;
+    font-weight: 200;
+    letter-spacing: -5px;
+    margin: 45px 0 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.weather {
+    margin-top: 20px;
+    color: #D1D5DB;
+}
+
+.temperature {
+    font-size: 35px;
+    font-weight: 300;
+}
+
+.description {
+    margin-top: 8px;
+    font-size: 16px;
+    color: #888D98;
+}
+
+.location {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #666B75;
+}
+
+.divider {
+    height: 1px;
+    background: #292D36;
+    margin: 45px 0 25px;
+}
+
+.forecast {
+    color: #888D98;
+    font-size: 13px;
+}
+
+.forecast strong {
+    display: block;
+    color: white;
+    font-size: 17px;
+    margin-top: 8px;
+}
+body.night .date,
+body.night .weather,
+body.night .divider,
+body.night .forecast {
+    display: none;
+}
+
+body.night .time {
+    color: #555B66;
+}
+</style>
+</head>
+
+<body>
+
+<div class="clock">
+
+    <div class="date" id="date">Lädt...</div>
+
+    <div class="time" id="time">00:00</div>
+
+    <div class="weather">
+        <div class="temperature" id="temperature">--°</div>
+        <div class="description" id="description">
+            Wetter wird geladen
+        </div>
+        <div class="location" id="location">
+            Standort wird gesucht
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="forecast">
+        MORGEN
+        <strong id="tomorrow">--° / --°</strong>
+    </div>
+
+</div>
+
+<script>
+
+function updateClock() {
+    const now = new Date();
+
+    document.getElementById("time").textContent =
+        now.toLocaleTimeString("de-DE", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+
+    document.getElementById("date").textContent =
+        now.toLocaleDateString("de-DE", {
+            weekday: "long",
+            day: "2-digit",
+            month: "long"
+        });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+function updateNightMode() {
+    const hour = new Date().getHours();
+
+    if (hour >= 22 || hour < 6) {
+        document.body.classList.add("night");
+    } else {
+        document.body.classList.remove("night");
+    }
+}
+
+updateNightMode();
+setInterval(updateNightMode, 60000);
+function weatherDescription(code) {
+    if (code === 0) return "Klarer Himmel";
+    if (code <= 2) return "Leicht bewölkt";
+    if (code === 3) return "Bewölkt";
+    if (code <= 48) return "Nebel";
+    if (code <= 57) return "Nieselregen";
+    if (code <= 67) return "Regen";
+    if (code <= 77) return "Schnee";
+    if (code <= 82) return "Regenschauer";
+    if (code <= 86) return "Schneeschauer";
+    if (code >= 95) return "Gewitter";
+    return "Wetter aktuell";
+}
+
+function loadWeather(latitude, longitude) {
+
+    const url =
+        "https://api.open-meteo.com/v1/forecast" +
+        "?latitude=" + latitude +
+        "&longitude=" + longitude +
+        "&current=temperature_2m,weather_code" +
+        "&daily=temperature_2m_max,temperature_2m_min" +
+        "&forecast_days=2&timezone=auto";
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+
+            const current = data.current;
+            const daily = data.daily;
+
+            document.getElementById("temperature").textContent =
+                Math.round(current.temperature_2m) + "°";
+
+            document.getElementById("description").textContent =
+                weatherDescription(current.weather_code);
+
+            document.getElementById("tomorrow").textContent =
+                Math.round(daily.temperature_2m_min[1]) +
+                "° / " +
+                Math.round(daily.temperature_2m_max[1]) + "°";
+
+            document.getElementById("location").textContent =
+                "Regensburg";
+
+        })
+        .catch(() => {
+            document.getElementById("description").textContent =
+                "Wetter momentan nicht verfügbar";
+        });
+}
+
+loadWeather(49.0134, 12.1016);
+setInterval(function () {
+    loadWeather(49.0134, 12.1016);
+}, 30 * 60 * 1000);
+document.getElementById("location").textContent =
+    "Regensburg";
+
+</script>
+
+</body>
+</html>
